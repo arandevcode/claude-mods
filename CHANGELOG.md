@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## 2026-11-26 (one steady colour per state)
+
+Current: glow-thinking 0.4.2, quota-panel 0.3.2, hex-swatch 0.4.0.
+
+### glow-thinking (0.4.2)
+
+- Changed: the `WORKING` background is a steady deep blue (`#0a2e5c`), like the steady amber while
+  Claude waits for your answer. It replaces 0.4.1's breathing effect.
+- Changed: every `WAITING` state (background tasks, monitors, schedules and agents too) now gets the amber
+  background. Only `IDLE` keeps the terminal's own.
+
 ## 2026-11-26 (breathing background)
 
 Current: glow-thinking 0.4.1, quota-panel 0.3.2, hex-swatch 0.4.0.

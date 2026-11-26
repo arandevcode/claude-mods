@@ -17,11 +17,11 @@ type Live = { isWorking: boolean; waiting: string; asking?: boolean }
 const shown = ({ isWorking, waiting, asking }: Live) =>
   asking ? { isWorking: false, waiting: 'YOUR ANSWER' } : { isWorking, waiting }
 
-// Hue 0-360 to #rrggbb; by default the border's bright colour.
-const hsl = (h: number, light = 0.55, chroma = 0.45) => {
+// Hue 0-360 to #rrggbb at full saturation, lightness 0.55.
+const hsl = (h: number) => {
   const c = (n: number) => {
     const k = (n + h / 30) % 12
-    const t = light - chroma * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    const t = 0.55 - 0.45 * Math.max(-1, Math.min(k - 3, 9 - k, 1))
     return Math.round(255 * t).toString(16).padStart(2, '0')
   }
   return `#${c(0)}${c(8)}${c(4)}`
@@ -63,20 +63,11 @@ const fmt = (ms: number) => {
   return s >= 60 ? `${Math.floor(s / 60)}m${s % 60}s` : `${s}s`
 }
 
-// The terminal background (option `background`). While WORKING it breathes: one deep colour that
-// slowly swells and fades. It says "still working" without asking to be looked at, so keep it
-// calm: no flashing or hue jumps in sight. The hue moves on only at the darkest point.
-const BG_EVERY = 1
-const BREATH_FRAMES = 32 // about 6 s at 180 ms a frame
-const breathBg = (frame: number) => {
-  // 0 at the start and end of a breath, 1 halfway through.
-  const swell = (1 - Math.cos(((frame % BREATH_FRAMES) / BREATH_FRAMES) * 2 * Math.PI)) / 2
-  const light = 0.03 + 0.12 * swell
-  const hue = (210 + Math.floor(frame / BREATH_FRAMES) * 50) % 360
-  return hsl(hue, light, light * 0.7)
-}
-// Steady dark amber while Claude waits for the person's answer.
-const ASK_BG = '#5c4300'
+// The terminal background (option `background`), one steady colour per state that calls for it:
+// blue while WORKING, amber in every WAITING (as the band), the terminal's own in IDLE. It does not move:
+// animated versions proved tiring to work with.
+const WORK_BG = '#0a2e5c'
+const WAIT_BG = '#5c4300'
 
 // `tty` is the terminal Claude Code runs in; empty while the background is not painted.
 type Backdrop = { tty: string; color: string; queue: Promise<unknown> }
@@ -93,7 +84,7 @@ async function findTty($: any): Promise<string> {
 }
 
 // OSC 11 sets the terminal's default background; OSC 111 gives it back (colour '').
-// Writes are chained so a late rainbow step never lands over IDLE.
+// Writes are chained so they land in order.
 function setBg($: any, bg: Backdrop, color: string): Promise<unknown> {
   if (!bg.tty || color === bg.color) return bg.queue
   bg.color = color
@@ -104,13 +95,10 @@ function setBg($: any, bg: Backdrop, color: string): Promise<unknown> {
   return bg.queue
 }
 
-// `isStale` is asked after the reads, right before the write: they may have been overtaken.
-async function paint($: any, bg: Backdrop, isStale: () => boolean = () => false) {
+async function paint($: any, bg: Backdrop) {
   if (!bg.tty) return
-  const { isWorking, asking } = await read($, live)
-  const frame = await read($, frameAtom)
-  if (isStale()) return
-  await setBg($, bg, asking ? ASK_BG : isWorking ? breathBg(frame) : '')
+  const { isWorking, waiting } = shown(await read($, live))
+  await setBg($, bg, isWorking ? WORK_BG : waiting ? WAIT_BG : '')
 }
 
 type Run = { main: boolean; agents: Set<string>; timer: { cancel: () => void } | null; bg: Backdrop }
@@ -130,16 +118,9 @@ async function patchLive($: any, fn: (s: Live) => Live) {
 async function sync($: any, run: Run) {
   const busy = run.main || run.agents.size > 0
   if (busy && !run.timer) {
-    let ticks = 0
-    // Each stretch of work opens at the start of a breath, from the dark.
-    await update($, frameAtom, () => 0).catch(() => {})
-    const timer: Run['timer'] = $.clock.every(180, () => {
-      void update($, frameAtom, n => n + 1)
-        // A tick still in flight when the turn ends must not paint over IDLE.
-        .then(() => (++ticks % BG_EVERY === 0 ? paint($, run.bg, () => run.timer !== timer) : undefined))
-        .catch(() => {})
+    run.timer = $.clock.every(180, () => {
+      void update($, frameAtom, n => n + 1).catch(() => {})
     })
-    run.timer = timer
   } else if (!busy && run.timer) {
     run.timer.cancel()
     run.timer = null
@@ -181,6 +162,8 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     if (hasBackground && e.isInteractive) {
       bg.tty = await findTty($)
+      // A reload may land in the middle of a WAITING.
+      await paint($, bg)
     }
     await $.command.register({
       name: 'thinking',
@@ -256,11 +239,13 @@ export const register: Register = (on, options) => {
       // and WORKING wins over WAITING on screen anyway.
       const waiting = waitLabel(e.background_tasks, e.session_crons)
       await patchLive($, s => ({ ...s, waiting }))
+      await paint($, bg)
       return next(e)
     })
     on('classic.SubagentStop', async ($, e, next) => {
       const waiting = waitLabel(e.background_tasks, e.session_crons)
       await patchLive($, s => ({ ...s, waiting }))
+      await paint($, bg)
       return next(e)
     })
   }
@@ -283,6 +268,7 @@ export const register: Register = (on, options) => {
     if (!hasStopHooks) {
       const waiting = await agentsWaiting($, e.agentId)
       await patchLive($, st => ({ ...st, waiting }))
+      await paint($, bg)
     }
 
     if (e.agentId === undefined) {

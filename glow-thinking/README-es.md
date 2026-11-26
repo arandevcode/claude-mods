@@ -31,7 +31,7 @@ Un shell en background, incluida la herramienta Monitor, aparece como `TASK`; `M
 
 ## Fondo de la terminal (opcional)
 
-Con `background` en `on`, la terminal entera **respira** en `WORKING`: un color oscuro sube y baja de intensidad despacio (unos 6 s por respiración) y pasa al siguiente tono solo en el punto más oscuro. Sin parpadeos. Mientras Claude espera tu respuesta (una pregunta o un permiso) se queda en un ámbar oscuro fijo. En `IDLE` y en el resto de estados `WAITING` se mantiene el fondo propio de tu terminal. Tras aprobar un permiso, el ámbar sigue hasta que termina esa herramienta (ningún evento avisa de que el diálogo se ha cerrado). Viene **desactivado**; actívalo en `/config` (opción **Terminal background**) o en `settings.json` y reinicia la sesión:
+Con `background` en `on`, la terminal entera se pone en un **azul oscuro fijo** en `WORKING`. No se mueve ni parpadea. Todos los estados `WAITING` (una pregunta, un permiso o trabajo en segundo plano) se quedan en un ámbar oscuro fijo, como su banda. En `IDLE` se mantiene el fondo propio de tu terminal. Tras aprobar un permiso, el ámbar sigue hasta que termina esa herramienta (ningún evento avisa de que el diálogo se ha cerrado). Viene **desactivado**; actívalo en `/config` (opción **Terminal background**) o en `settings.json` y reinicia la sesión:
 
 ```json
 { "pluginConfigs": { "glow-thinking@arandevcode-mods": { "options": { "background": "on" } } } }

@@ -31,7 +31,7 @@ A background shell, including the Monitor tool, shows as `TASK`; `MONITOR` is fo
 
 ## Terminal background (optional)
 
-With `background` on, the whole terminal **breathes** while `WORKING`: a deep colour slowly swells and fades (about 6 s a breath), moving to the next hue only at the darkest point. No flashing. While Claude waits for your answer (a question or a permission) it holds a steady dark amber. `IDLE` and the other `WAITING` states keep your terminal's own background. After you approve a permission the amber stays until that tool ends (no event says the dialog closed). It is **off by default**; turn it on in `/config` (option **Terminal background**) or in `settings.json`, then restart the session:
+With `background` on, the whole terminal turns a **steady deep blue** while `WORKING`. It does not move or flash. Every `WAITING` state, whether it is a question, a permission or background work, holds a steady dark amber, like its band. `IDLE` keeps your terminal's own background. After you approve a permission the amber stays until that tool ends (no event says the dialog closed). It is **off by default**; turn it on in `/config` (option **Terminal background**) or in `settings.json`, then restart the session:
 
 ```json
 { "pluginConfigs": { "glow-thinking@arandevcode-mods": { "options": { "background": "on" } } } }
