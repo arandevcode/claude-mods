@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## 2026-11-26 (side panel border)
+
+Current: glow-thinking 0.4.3, quota-panel 0.3.2, hex-swatch 0.4.0.
+
+### glow-thinking (0.4.3)
+
+- Fix: the border around other mods' side panels was not drawn. On current Claude Code a `Pane` hook
+  that names no plugin only hears its own plugin's panes; it now asks for every plugin's.
+- Docs: new GIF and still with the blue and amber terminal backgrounds (made-up quota figures).
+
 ## 2026-11-26 (one steady colour per state)
 
 Current: glow-thinking 0.4.2, quota-panel 0.3.2, hex-swatch 0.4.0.

@@ -1,7 +1,7 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking.gif" alt="Bandas WORKING, WAITING e IDLE con borde en degradado" width="460">
+  <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking.gif" alt="Fondo azul en WORKING con el borde arcoíris girando, ámbar en WAITING y fondo propio en IDLE" width="460">
   <br>
-  <sub><em>WORKING → WAITING → IDLE en una sesión real (todo lo que no es el plugin está desenfocado)</em></sub>
+  <sub><em>IDLE → WORKING → WAITING → una pregunta → IDLE, con <code>background</code> activado. Dibujado a partir del texto y los colores de una sesión real; las cifras de cuota son inventadas</em></sub>
 </p>
 
 # glow-thinking
@@ -26,7 +26,9 @@ Mod de Claude Code, espejo de [`opencode-thinking`](https://github.com/arandevco
 Un shell en background, incluida la herramienta Monitor, aparece como `TASK`; `MONITOR` es para monitores MCP. Cuando una tarea en background termina, despierta la sesión con un turno nuevo: la banda vuelve a `WORKING` y luego a `IDLE`.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking-states.png" alt="Los tres estados juntos" width="460">
+  <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking-states.png" alt="WORKING, WAITING · TASK, una pregunta pendiente e IDLE" width="460">
+  <br>
+  <sub><em>WORKING, WAITING · TASK, una pregunta (su diálogo tapa la banda <code>WAITING · YOUR ANSWER</code>) e IDLE</em></sub>
 </p>
 
 ## Fondo de la terminal (opcional)

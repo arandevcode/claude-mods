@@ -19,7 +19,7 @@ Suite de mods para [Claude Code](https://claude.com/claude-code).
 
 | Mod | Tipo | Espejo de | Versión | Descripción |
 |-----|------|-----------|---------|-------------|
-| glow-thinking | `🧩 mod` | `opencode-thinking` | 0.4.2 | Status band above the prompt and gradient border around every side panel: WORKING (rainbow) while the turn or any subagent runs, WAITING (amber) for monitors, background tasks, questions and permissions, IDLE (green) when done. Optional blue terminal background while working. /thinking shows time per model. |
+| glow-thinking | `🧩 mod` | `opencode-thinking` | 0.4.3 | Status band above the prompt and gradient border around every side panel: WORKING (rainbow) while the turn or any subagent runs, WAITING (amber) for monitors, background tasks, questions and permissions, IDLE (green) when done. Optional blue terminal background while working. /thinking shows time per model. |
 | quota-panel | `🧩 mod` | `opencode-quota-extended` | 0.3.2 | Side panel with your Claude rate-limit windows (5h / weekly): bars, % left, reset time and pace, plus session cost and toasts at 80/90/95%. |
 | hex-swatch | `🧩 mod` | — | 0.4.0 | Shows a color square next to every hex color in Claude's replies (text, tables, lists, code blocks). Works alone and together with a skin. |
 

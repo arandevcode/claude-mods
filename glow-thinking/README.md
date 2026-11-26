@@ -1,7 +1,7 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking.gif" alt="WORKING, WAITING and IDLE bands, gradient border" width="460">
+  <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking.gif" alt="Blue WORKING background with a turning rainbow border, amber WAITING, own background in IDLE" width="460">
   <br>
-  <sub><em>WORKING → WAITING → IDLE in a real session (everything that is not the plugin is blurred)</em></sub>
+  <sub><em>IDLE → WORKING → WAITING → a question → IDLE, with <code>background</code> on. Drawn from the text and colours of a real session; the quota figures are made up</em></sub>
 </p>
 
 # glow-thinking
@@ -26,7 +26,9 @@ Claude Code mod, mirror of [`opencode-thinking`](https://github.com/arandevcode/
 A background shell, including the Monitor tool, shows as `TASK`; `MONITOR` is for MCP monitors. A background task finishing wakes the session with a new turn, so the band goes back to `WORKING` and then to `IDLE`.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking-states.png" alt="The three states side by side" width="460">
+  <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking-states.png" alt="WORKING, WAITING · TASK, a pending question and IDLE" width="460">
+  <br>
+  <sub><em>WORKING, WAITING · TASK, a question (its dialog covers the <code>WAITING · YOUR ANSWER</code> band) and IDLE</em></sub>
 </p>
 
 ## Terminal background (optional)

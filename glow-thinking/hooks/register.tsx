@@ -322,8 +322,9 @@ export const register: Register = (on, options) => {
     )
   })
 
-  // The same border around every side pane.
-  on('ui.render', { component: 'Pane' }, async ($, e, next) => {
+  // The same border around every side pane. `plugin: '*'` is needed: a Pane hook naming no
+  // plugin only hears this mod's own panes, and it opens none.
+  on('ui.render', { component: 'Pane', plugin: '*' }, async ($, e, next) => {
     const inner = await next(e)
     const { Box, Text } = $.ui.resolve(e)
     const { isWorking, waiting } = shown(await read($, live))

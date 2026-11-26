@@ -1,6 +1,6 @@
 {
   "name": "glow-thinking",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Status band above the prompt and gradient border around every side panel: WORKING (rainbow) while the turn or any subagent runs, WAITING (amber) for monitors, background tasks, questions and permissions, IDLE (green) when done. Optional blue terminal background while working. /thinking shows time per model.",
   "author": {
     "name": "arandevcode"
