@@ -64,7 +64,11 @@ En esos inicios de sesión el guard integrado de Claude Code se salta los hooks 
 
 Los avisos desaparecen y `WAITING` sigue funcionando para subagentes en segundo plano (`WAITING · AGENT`, `WAITING · 2 AGENTS`). Los monitores, shells en segundo plano y programaciones no se muestran en ese modo: el motor no tiene ninguna llamada que los liste. Recarga los plugins tras cambiarlo.
 
-`WAITING · YOUR ANSWER` detecta los diálogos de permiso con `classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure` y `classic.PermissionDenied`. Se registran diga lo que diga **Stop hooks**, y no se han probado en una cuenta de organización.
+`WAITING · YOUR ANSWER` detecta los diálogos de permiso con `classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure` y `classic.PermissionDenied`. Se registran diga lo que diga **Stop hooks**.
+
+**Limitación conocida:** en una cuenta Team, la 0.4.0 muestra el aviso del guard incluso con **Stop hooks** = `off`. Si el guard se salta esos hooks, el ámbar de los permisos no se verá allí (sin confirmar en pantalla; las preguntas se detectan por otra vía). El fondo discoteca en `WORKING` sí funciona en Team.
+
+Queda para más adelante: detectar los permisos con `tool.check`, que no es un hook classic (sin probar; en modo automático solo debe ponerse ámbar cuando aparezca de verdad un diálogo). Por ahora se descarta desactivar los cuatro hooks con `stopHooks: off`: quitaría también el ámbar de los permisos a quien tenga esa opción desactivada en una cuenta sin guard.
 
 ## Notas
 

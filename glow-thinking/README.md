@@ -66,7 +66,11 @@ load. Turn them off in `/config` (option **Stop hooks** = `off`) or in `settings
 
 The notices go away and `WAITING` keeps working for background subagents (`WAITING · AGENT`, `WAITING · 2 AGENTS`). Monitors, background shells and schedules are not shown in that mode: the engine has no call that lists them. Reload the plugins after changing it.
 
-`WAITING · YOUR ANSWER` detects permission dialogs with `classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure` and `classic.PermissionDenied`. Those are registered whatever **Stop hooks** says, and have not been tested on an organization account.
+`WAITING · YOUR ANSWER` detects permission dialogs with `classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure` and `classic.PermissionDenied`. Those are registered whatever **Stop hooks** says.
+
+**Known limitation:** on a Team account, 0.4.0 shows the guard's notice even with **Stop hooks** = `off`. If the guard skips those hooks, the amber for permissions will not show there (not confirmed on screen; questions are detected another way). The disco background while `WORKING` does work on Team.
+
+Left for later: detect permissions with `tool.check`, which is not a classic hook (untested; in auto mode it must only turn amber when a dialog really shows). Turning the four hooks off with `stopHooks: off` was ruled out for now: it would also remove the permission amber for anyone who has that option off on an account without the guard.
 
 ## Notes
 
