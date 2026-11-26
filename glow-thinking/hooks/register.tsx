@@ -12,11 +12,11 @@ const frameAtom = atom({ plugin: 'glow-thinking', key: 'frame' } as const, 0)
 const IDLE_COLOR = 'success'
 const WAIT_COLOR = 'warning'
 
-// Hue 0-360 to #rrggbb at full saturation, lightness 0.55.
-const hsl = (h: number) => {
+// Hue 0-360 to #rrggbb; by default the border's bright colour.
+const hsl = (h: number, light = 0.55, chroma = 0.45) => {
   const c = (n: number) => {
     const k = (n + h / 30) % 12
-    const t = 0.55 - 0.45 * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    const t = light - chroma * Math.max(-1, Math.min(k - 3, 9 - k, 1))
     return Math.round(255 * t).toString(16).padStart(2, '0')
   }
   return `#${c(0)}${c(8)}${c(4)}`
@@ -58,7 +58,48 @@ const fmt = (ms: number) => {
   return s >= 60 ? `${Math.floor(s / 60)}m${s % 60}s` : `${s}s`
 }
 
-type Run = { main: boolean; agents: Set<string>; timer: { cancel: () => void } | null }
+// The terminal background (option `background`) is tinted only while WORKING: it jumps around
+// the hues, disco style, every BG_EVERY frames (360 ms). Any other state has the terminal's own
+// colour. Keep it under three changes a second: faster flashing is a photosensitivity risk.
+const BG_EVERY = 2
+const rainbowBg = (frame: number) => hsl((frame * 67) % 360, 0.22, 0.2)
+
+// `tty` is the terminal Claude Code runs in; empty while the background is not painted.
+type Backdrop = { tty: string; color: string; queue: Promise<unknown> }
+
+async function findTty($: any): Promise<string> {
+  try {
+    // The shell's parent is Claude Code itself: its terminal is the one to paint.
+    const { stdout } = await $.process.run(['sh', '-c', 'ps -o tty= -p "$PPID"'])
+    const name = stdout.trim()
+    return /^(pts\/\d+|tty\w+)$/.test(name) ? `/dev/${name}` : ''
+  } catch {
+    return ''
+  }
+}
+
+// OSC 11 sets the terminal's default background; OSC 111 gives it back (colour '').
+// Writes are chained so a late rainbow step never lands over IDLE.
+function setBg($: any, bg: Backdrop, color: string): Promise<unknown> {
+  if (!bg.tty || color === bg.color) return bg.queue
+  bg.color = color
+  const seq = color ? `\\033]11;${color}\\007` : '\\033]111\\007'
+  bg.queue = bg.queue
+    .then(() => $.process.run(['sh', '-c', 'printf "$1" > "$2"', 'sh', seq, bg.tty]))
+    .catch(() => {})
+  return bg.queue
+}
+
+// `isStale` is asked after the reads, right before the write: they may have been overtaken.
+async function paint($: any, bg: Backdrop, isStale: () => boolean = () => false) {
+  if (!bg.tty) return
+  const { isWorking } = await read($, live)
+  const frame = await read($, frameAtom)
+  if (isStale()) return
+  await setBg($, bg, isWorking ? rainbowBg(frame) : '')
+}
+
+type Run = { main: boolean; agents: Set<string>; timer: { cancel: () => void } | null; bg: Backdrop }
 
 // Write `live`, retrying if the write is beaten: the band must never be left stale
 // because one write lost a race.
@@ -75,9 +116,14 @@ async function patchLive($: any, fn: (s: { isWorking: boolean; waiting: string }
 async function sync($: any, run: Run) {
   const busy = run.main || run.agents.size > 0
   if (busy && !run.timer) {
-    run.timer = $.clock.every(180, () => {
-      void update($, frameAtom, n => n + 1).catch(() => {})
+    let ticks = 0
+    const timer: Run['timer'] = $.clock.every(180, () => {
+      void update($, frameAtom, n => n + 1)
+        // A tick still in flight when the turn ends must not paint over IDLE.
+        .then(() => (++ticks % BG_EVERY === 0 ? paint($, run.bg, () => run.timer !== timer) : undefined))
+        .catch(() => {})
     })
+    run.timer = timer
   } else if (!busy && run.timer) {
     run.timer.cancel()
     run.timer = null
@@ -85,6 +131,7 @@ async function sync($: any, run: Run) {
   // `waiting` is kept across turns: a wake-up turn (a task finishing, a stopped
   // monitor) may end without a Stop carrying the list, and only Stop rewrites it.
   await patchLive($, s => ({ isWorking: busy, waiting: s.waiting }))
+  await paint($, run.bg)
 }
 
 export const register: Register = (on, options) => {
@@ -96,7 +143,14 @@ export const register: Register = (on, options) => {
   const pending: Record<string, ModelStat> = {}
   const bump = (m: string): ModelStat => (pending[m] ??= { steps: 0, thinkingMs: 0 })
 
+  // Off unless asked for: it repaints the whole terminal, with colours made for a dark one.
+  const hasBackground = options.background === 'on'
+  const bg: Backdrop = { tty: '', color: '', queue: Promise.resolve() }
+
   on('session.start', async ($, e, next) => {
+    if (hasBackground && e.isInteractive) {
+      bg.tty = await findTty($)
+    }
     await $.command.register({
       name: 'thinking',
       description: 'Show working time per model',
@@ -105,7 +159,18 @@ export const register: Register = (on, options) => {
   })
 
   // WORKING while the main turn or any subagent/teammate loop runs.
-  const run: Run = { main: false, agents: new Set<string>(), timer: null }
+  const run: Run = { main: false, agents: new Set<string>(), timer: null, bg }
+
+  on('session.end', async ($, e, next) => {
+    // After /clear the process goes on.
+    if (e.reason !== 'clear') {
+      const reset = setBg($, bg, '')
+      // Closed before waiting: nothing may queue a tint behind the reset.
+      bg.tty = ''
+      await reset
+    }
+    return next(e)
+  })
 
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
@@ -116,7 +181,6 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  // When a turn ends, the engine says what is still running in the background.
   if (hasStopHooks) {
     // When a turn ends, the engine says what is still running in the background.
     on('classic.Stop', async ($, e, next) => {

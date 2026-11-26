@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### glow-thinking (0.4.0)
+
+- New option `background` (`off` by default): a disco-style rainbow on the terminal background through
+  OSC 11 while WORKING. The terminal's own colour comes back when the work is done and when the session
+  ends. Made for dark terminals; tested on kitty.
+
 ## 2026-11-12
 
 Each mod is versioned and tagged on its own (`glow-thinking-vX.Y.Z`, `quota-panel-vX.Y.Z`, `hex-swatch-vX.Y.Z`).

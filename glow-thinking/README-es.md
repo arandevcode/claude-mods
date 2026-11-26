@@ -28,6 +28,19 @@ Un shell en background, incluida la herramienta Monitor, aparece como `TASK`; `M
   <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking-states.png" alt="Los tres estados juntos" width="460">
 </p>
 
+## Fondo de la terminal (opcional)
+
+Con `background` en `on`, la terminal entera parpadea con un arcoíris estilo discoteca en `WORKING` (un color cada vez). En `IDLE` y `WAITING` se mantiene el fondo propio de tu terminal. Viene **desactivado**; actívalo en `/config` (opción **Terminal background**) o en `settings.json` y reinicia la sesión:
+
+```json
+{ "pluginConfigs": { "glow-thinking@arandevcode-mods": { "options": { "background": "on" } } } }
+```
+
+- Cambia el fondo por defecto de la terminal con la secuencia de escape OSC 11 (probado en kitty) y te devuelve tu color (OSC 111) en cuanto termina el trabajo, y al cerrar la sesión. No necesita control remoto ni configurar la terminal.
+- Los colores están pensados para terminales oscuras.
+- Solo terminales tipo Linux/macOS: localiza la terminal con `ps` y escribe en su dispositivo de `/dev`. Las ejecuciones sin interfaz (`-p`, SDK) no la tocan. No probado dentro de tmux.
+- Si Claude Code se cierra de golpe, el color puede quedarse. Se restaura con `printf '\033]111\007'`.
+
 ## Instalar
 
 ```

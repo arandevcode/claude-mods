@@ -150,3 +150,64 @@ test('stopHooks off: the agent that just ended is not counted', { options: { sto
   await $.turn.complete({ turnId: 'a', agentId: 'sub1', answer: '' } as any)
   expect(st.live().waiting).toBe('')
 })
+
+// Every escape sequence the mod sends to the terminal, in order.
+function terminal(on: any) {
+  const sent: string[] = []
+  on('process.run', (_$: any, e: any) => {
+    const isTty = e.argv[2].startsWith('ps ')
+    if (!isTty) sent.push(e.argv[4])
+    return { value: { exitCode: 0, stdout: isTty ? 'pts/7\n' : '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('command.register', () => ({ value: undefined }))
+  on('session.start', (_$: any, e: any) => ({ cwd: e.cwd }))
+  on('session.end', (_$: any, e: any) => ({ sessionId: e.sessionId }))
+  return sent
+}
+const START = { cwd: '/x', surface: 'terminal', isInteractive: true } as const
+
+test('background on: tinted only while working, the terminal gets its colour back after', { options: { background: 'on' } }, async ($, on) => {
+  store(on)
+  const sent = terminal(on)
+  on('clock.now', () => ({ value: 1000 }))
+  on('clock.every', () => ({ value: { id: 'c1' } }))
+  on('turn.start', (_$, e) => e)
+  on('turn.complete', (_$, e) => ({ ...e, text: '' }))
+  await ($ as any).session.start(START)
+  await $.turn.start({ text: 'x', turnId: 'm' })
+  await $.turn.complete({ turnId: 'm', answer: '' } as any)
+  await ($ as any).session.end({ reason: 'prompt_input_exit', sessionId: 's', resume: {} })
+  expect(sent.length).toBe(2)
+  expect(sent[0]).toMatch(/\]11;#[0-9a-f]{6}/)
+  expect(sent[1]).toBe('\\033]111\\007')
+})
+
+test('background off by default: the terminal is never touched', async ($, on) => {
+  store(on)
+  const sent = terminal(on)
+  await ($ as any).session.start(START)
+  expect(sent.length).toBe(0)
+})
+
+test('background on: a headless run leaves the terminal alone', { options: { background: 'on' } }, async ($, on) => {
+  store(on)
+  const sent = terminal(on)
+  await ($ as any).session.start({ ...START, surface: null, isInteractive: false })
+  expect(sent.length).toBe(0)
+})
+
+test('background on: nothing is painted after the session ends', { options: { background: 'on' } }, async ($, on) => {
+  store(on)
+  const sent = terminal(on)
+  on('clock.now', () => ({ value: 1000 }))
+  on('clock.every', () => ({ value: { id: 'c1' } }))
+  on('turn.start', (_$, e) => e)
+  on('turn.complete', (_$, e) => ({ ...e, text: '' }))
+  await ($ as any).session.start(START)
+  await $.turn.start({ text: 'x', turnId: 'm' })
+  await $.turn.complete({ turnId: 'm', answer: '' } as any)
+  await $.turn.start({ text: 'y', turnId: 'n' })
+  await ($ as any).session.end({ reason: 'prompt_input_exit', sessionId: 's', resume: {} })
+  await $.turn.complete({ turnId: 'n', answer: '' } as any)
+  expect(sent[sent.length - 1]).toBe('\\033]111\\007')
+})

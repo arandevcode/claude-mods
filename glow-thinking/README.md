@@ -28,6 +28,19 @@ A background shell, including the Monitor tool, shows as `TASK`; `MONITOR` is fo
   <img src="https://raw.githubusercontent.com/arandevcode/claude-mods/main/glow-thinking/images/glow-thinking-states.png" alt="The three states side by side" width="460">
 </p>
 
+## Terminal background (optional)
+
+With `background` on, the whole terminal flashes a disco-style rainbow while `WORKING` (one colour at a time). `IDLE` and `WAITING` keep your terminal's own background. It is **off by default**; turn it on in `/config` (option **Terminal background**) or in `settings.json`, then restart the session:
+
+```json
+{ "pluginConfigs": { "glow-thinking@arandevcode-mods": { "options": { "background": "on" } } } }
+```
+
+- It changes the terminal's default background with the OSC 11 escape sequence (tested on kitty), and gives your own colour back (OSC 111) as soon as the work is done, and when the session ends. No remote control or terminal config needed.
+- The colours are made for dark terminals.
+- Linux/macOS style terminals only: it finds the terminal with `ps` and writes to its `/dev` device. Headless runs (`-p`, SDK) never touch it. Not tested inside tmux.
+- If Claude Code is killed abruptly, the colour can stay. Reset it with `printf '\033]111\007'`.
+
 ## Install
 
 ```
