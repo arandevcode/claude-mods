@@ -6,7 +6,7 @@
 
 # glow-thinking
 
-A status band above the prompt and a gradient border around every side panel that tell you, at a glance, whether Claude is busy, waiting on background work, or done. `/thinking` shows time per model.
+A status band above the prompt and a gradient border around every side panel that tell you, at a glance, whether Claude is busy, waiting on background work, or done. An optional setting also [paints the terminal background](#terminal-background-optional) while Claude works. `/thinking` shows time per model.
 
 Claude Code mod, mirror of [`opencode-thinking`](https://github.com/arandevcode/opencode-plugins/tree/main/opencode-thinking) for OpenCode. Runs locally, no telemetry, no network.
 
@@ -20,6 +20,7 @@ Claude Code mod, mirror of [`opencode-thinking`](https://github.com/arandevcode/
 | --- | --- | --- |
 | `WORKING` | rotating rainbow | The main turn **or any subagent** is running. |
 | `WAITING · MONITOR` / `TASK` / `SCHEDULE` | amber | The turn is over but a monitor, a background task or a scheduled wakeup is still alive (counts shown, e.g. `WAITING · 2 TASKS`). |
+| `WAITING · YOUR ANSWER` | amber | Claude asked you a question or needs a permission. |
 | `IDLE` | green | Nothing running and nothing pending. |
 
 A background shell, including the Monitor tool, shows as `TASK`; `MONITOR` is for MCP monitors. A background task finishing wakes the session with a new turn, so the band goes back to `WORKING` and then to `IDLE`.
@@ -30,7 +31,7 @@ A background shell, including the Monitor tool, shows as `TASK`; `MONITOR` is fo
 
 ## Terminal background (optional)
 
-With `background` on, the whole terminal flashes a disco-style rainbow while `WORKING` (one colour at a time). `IDLE` and `WAITING` keep your terminal's own background. It is **off by default**; turn it on in `/config` (option **Terminal background**) or in `settings.json`, then restart the session:
+With `background` on, the whole terminal flashes a disco-style rainbow while `WORKING` (one colour at a time). While Claude waits for your answer (a question or a permission) it holds a steady dark amber. `IDLE` and the other `WAITING` states keep your terminal's own background. After you approve a permission the amber stays until that tool ends (no event says the dialog closed). It is **off by default**; turn it on in `/config` (option **Terminal background**) or in `settings.json`, then restart the session:
 
 ```json
 { "pluginConfigs": { "glow-thinking@arandevcode-mods": { "options": { "background": "on" } } } }
@@ -64,6 +65,8 @@ load. Turn them off in `/config` (option **Stop hooks** = `off`) or in `settings
 ```
 
 The notices go away and `WAITING` keeps working for background subagents (`WAITING · AGENT`, `WAITING · 2 AGENTS`). Monitors, background shells and schedules are not shown in that mode: the engine has no call that lists them. Reload the plugins after changing it.
+
+`WAITING · YOUR ANSWER` detects permission dialogs with `classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure` and `classic.PermissionDenied`. Those are registered whatever **Stop hooks** says, and have not been tested on an organization account.
 
 ## Notes
 

@@ -211,3 +211,33 @@ test('background on: nothing is painted after the session ends', { options: { ba
   await $.turn.complete({ turnId: 'n', answer: '' } as any)
   expect(sent[sent.length - 1]).toBe('\\033]111\\007')
 })
+
+test('a question turns the background amber until it is answered', { options: { background: 'on' } }, async ($, on) => {
+  const st = store(on)
+  const sent = terminal(on)
+  let during: boolean | undefined
+  on('tool.call', () => {
+    during = st.live().asking
+    return { result: 'yes' } as any
+  })
+  await ($ as any).session.start(START)
+  await ($ as any).tool.call({ tool: 'AskUserQuestion', questions: [] })
+  expect(during).toBe(true)
+  expect(st.live().asking).toBe(false)
+  expect(sent).toEqual(['\\033]11;#5c4300\\007', '\\033]111\\007'])
+})
+
+test('a permission dialog turns amber until its tool ends, not when another tool does', { options: { background: 'on' } }, async ($, on) => {
+  const st = store(on)
+  const sent = terminal(on)
+  on('classic.PermissionRequest', () => ({}))
+  on('classic.PostToolUse', () => ({}))
+  await ($ as any).session.start(START)
+  await ($ as any).classic.PermissionRequest({ tool_name: 'Bash', tool_input: { command: 'rm x' } })
+  expect(st.live().asking).toBe(true)
+  await ($ as any).classic.PostToolUse({ tool_name: 'Read', tool_input: {}, tool_response: '' })
+  expect(st.live().asking).toBe(true)
+  await ($ as any).classic.PostToolUse({ tool_name: 'Bash', tool_input: { command: 'rm x' }, tool_response: '' })
+  expect(st.live().asking).toBe(false)
+  expect(sent).toEqual(['\\033]11;#5c4300\\007', '\\033]111\\007'])
+})

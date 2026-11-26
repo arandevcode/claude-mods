@@ -5,12 +5,17 @@ import type { ModelStat } from '../types'
 
 const stats = atom({ plugin: 'glow-thinking', key: 'stats2' } as const, {} as Record<string, ModelStat>)
 // What the borders read: whether a turn runs, and the animation frame.
-const live = atom({ plugin: 'glow-thinking', key: 'live' } as const, { isWorking: false, waiting: '' })
+const live = atom({ plugin: 'glow-thinking', key: 'live' } as const, { isWorking: false, waiting: '', asking: false })
 // The animation frame lives apart, so its ticks can never race a state change.
 const frameAtom = atom({ plugin: 'glow-thinking', key: 'frame' } as const, 0)
 
 const IDLE_COLOR = 'success'
 const WAIT_COLOR = 'warning'
+
+type Live = { isWorking: boolean; waiting: string; asking?: boolean }
+// What the borders and the band show: a question or permission waiting on the person beats WORKING.
+const shown = ({ isWorking, waiting, asking }: Live) =>
+  asking ? { isWorking: false, waiting: 'YOUR ANSWER' } : { isWorking, waiting }
 
 // Hue 0-360 to #rrggbb; by default the border's bright colour.
 const hsl = (h: number, light = 0.55, chroma = 0.45) => {
@@ -61,6 +66,8 @@ const fmt = (ms: number) => {
 // The terminal background (option `background`) is tinted only while WORKING: it jumps around
 // the hues, disco style, every BG_EVERY frames (360 ms). Any other state has the terminal's own
 // colour. Keep it under three changes a second: faster flashing is a photosensitivity risk.
+// Steady dark amber while Claude waits for the person's answer.
+const ASK_BG = '#5c4300'
 const BG_EVERY = 2
 const rainbowBg = (frame: number) => hsl((frame * 67) % 360, 0.22, 0.2)
 
@@ -93,17 +100,17 @@ function setBg($: any, bg: Backdrop, color: string): Promise<unknown> {
 // `isStale` is asked after the reads, right before the write: they may have been overtaken.
 async function paint($: any, bg: Backdrop, isStale: () => boolean = () => false) {
   if (!bg.tty) return
-  const { isWorking } = await read($, live)
+  const { isWorking, asking } = await read($, live)
   const frame = await read($, frameAtom)
   if (isStale()) return
-  await setBg($, bg, isWorking ? rainbowBg(frame) : '')
+  await setBg($, bg, asking ? ASK_BG : isWorking ? rainbowBg(frame) : '')
 }
 
 type Run = { main: boolean; agents: Set<string>; timer: { cancel: () => void } | null; bg: Backdrop }
 
 // Write `live`, retrying if the write is beaten: the band must never be left stale
 // because one write lost a race.
-async function patchLive($: any, fn: (s: { isWorking: boolean; waiting: string }) => { isWorking: boolean; waiting: string }) {
+async function patchLive($: any, fn: (s: Live) => Live) {
   for (let i = 0; i < 8; i++) {
     try {
       await update($, live, fn)
@@ -130,8 +137,23 @@ async function sync($: any, run: Run) {
   }
   // `waiting` is kept across turns: a wake-up turn (a task finishing, a stopped
   // monitor) may end without a Stop carrying the list, and only Stop rewrites it.
-  await patchLive($, s => ({ isWorking: busy, waiting: s.waiting }))
+  await patchLive($, s => ({ ...s, isWorking: busy }))
   await paint($, run.bg)
+}
+
+// `asks` holds the questions and permission dialogs still open: key -> the loop that asked ('' is the main one).
+const askKey = (tool: string, input: unknown) => `${tool}:${JSON.stringify(input)}`
+
+async function syncAsks($: any, asks: Map<string, string>, bg: Backdrop) {
+  const asking = asks.size > 0
+  await patchLive($, s => ({ ...s, asking }))
+  await paint($, bg)
+}
+
+async function settle($: any, asks: Map<string, string>, bg: Backdrop, isDone: (key: string, loop: string) => boolean) {
+  let removed = false
+  for (const [key, loop] of asks) if (isDone(key, loop)) removed = asks.delete(key)
+  if (removed) await syncAsks($, asks, bg)
 }
 
 export const register: Register = (on, options) => {
@@ -172,6 +194,43 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
+  const asks = new Map<string, string>()
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
+    asks.set(`question:${e.tool_use_id}`, e.agentId ?? '')
+    await syncAsks($, asks, bg)
+    try {
+      return await next(e)
+    } finally {
+      // Also the dialog's own permission entry, if the engine raised one.
+      await settle($, asks, bg, key => key === `question:${e.tool_use_id}` || key.startsWith('AskUserQuestion:'))
+    }
+  })
+
+  // A permission dialog is about to show. No event says it closed, so it counts as answered once
+  // the call ends, its loop asks the model again or the turn is over. (`tool.run` would say it
+  // sooner, but hooking it stops commands from moving to the background.)
+  on('classic.PermissionRequest', async ($, e, next) => {
+    const result = await next(e)
+    // A settings hook that decides by itself leaves nothing waiting on the person.
+    if (!(result as any)?.decision) {
+      asks.set(askKey(e.tool_name, e.tool_input), (e as any).agent_id ?? '')
+      await syncAsks($, asks, bg)
+    }
+    return result
+  })
+  on('classic.PostToolUse', async ($, e, next) => {
+    await settle($, asks, bg, key => key === askKey(e.tool_name, e.tool_input))
+    return next(e)
+  })
+  on('classic.PostToolUseFailure', async ($, e, next) => {
+    await settle($, asks, bg, key => key === askKey(e.tool_name, e.tool_input))
+    return next(e)
+  })
+  on('classic.PermissionDenied', async ($, e, next) => {
+    await settle($, asks, bg, key => key === askKey(e.tool_name, e.tool_input))
+    return next(e)
+  })
+
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
       startedAt = await $.clock.now()
@@ -198,12 +257,14 @@ export const register: Register = (on, options) => {
   }
 
   on('turn.step', async function* ($, e, next) {
+    await settle($, asks, bg, (_, loop) => loop === (e.agentId ?? ''))
     model = e.model
     bump(model).steps += 1
     return yield* next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
+    await settle($, asks, bg, (_, loop) => loop === (e.agentId ?? ''))
     if (e.agentId === undefined) {
       run.main = false
       bump(model).thinkingMs += (await $.clock.now()) - startedAt
@@ -236,7 +297,7 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
     const { Box, Text } = $.ui.resolve(e)
-    const { isWorking, waiting } = await read($, live)
+    const { isWorking, waiting } = shown(await read($, live))
     const frame = await read($, frameAtom)
 
     // Keep what other mods draw here (the HUD) and put the band beneath it.
@@ -270,7 +331,7 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     const inner = await next(e)
     const { Box, Text } = $.ui.resolve(e)
-    const { isWorking, waiting } = await read($, live)
+    const { isWorking, waiting } = shown(await read($, live))
     const frame = await read($, frameAtom)
 
     // The frame drawn cell by cell, one column per side and no padding, so the

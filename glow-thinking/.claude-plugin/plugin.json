@@ -1,7 +1,7 @@
 {
   "name": "glow-thinking",
   "version": "0.4.0",
-  "description": "Status band above the prompt and gradient border around every side panel: WORKING (rainbow) while the turn or any subagent runs, WAITING (amber) for monitors and background tasks, IDLE (green) when done. /thinking shows time per model.",
+  "description": "Status band above the prompt and gradient border around every side panel: WORKING (rainbow) while the turn or any subagent runs, WAITING (amber) for monitors, background tasks, questions and permissions, IDLE (green) when done. Optional disco-rainbow terminal background while working. /thinking shows time per model.",
   "author": {
     "name": "arandevcode"
   },
@@ -21,7 +21,7 @@
     "background": {
       "type": "string",
       "title": "Terminal background",
-      "description": "on flashes the whole terminal background with a disco rainbow while WORKING, using OSC 11, e.g. in kitty; your own colour comes back otherwise. Made for dark terminals.",
+      "description": "on flashes the whole terminal background with a disco rainbow while WORKING and a steady amber while Claude waits for your answer, using OSC 11, e.g. in kitty; your own colour comes back otherwise. Made for dark terminals.",
       "options": [
         "on",
         "off"

@@ -6,11 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## 2026-11-26
+
+Current: glow-thinking 0.4.0, quota-panel 0.3.2, hex-swatch 0.4.0.
+
 ### glow-thinking (0.4.0)
 
 - New option `background` (`off` by default): a disco-style rainbow on the terminal background through
   OSC 11 while WORKING. The terminal's own colour comes back when the work is done and when the session
   ends. Made for dark terminals; tested on kitty.
+- New state `WAITING · YOUR ANSWER` (amber band and borders, steady amber background with `background` on)
+  while a question or a permission dialog waits for you.
 
 ## 2026-11-12
 

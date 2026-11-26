@@ -6,7 +6,7 @@
 
 # glow-thinking
 
-Una banda de estado sobre el prompt y un borde en degradado alrededor de cada panel lateral que te dicen de un vistazo si Claude está ocupado, esperando trabajo en background o libre. `/thinking` muestra el tiempo por modelo.
+Una banda de estado sobre el prompt y un borde en degradado alrededor de cada panel lateral que te dicen de un vistazo si Claude está ocupado, esperando trabajo en background o libre. Una opción además [pinta el fondo de la terminal](#fondo-de-la-terminal-opcional) mientras Claude trabaja. `/thinking` muestra el tiempo por modelo.
 
 Mod de Claude Code, espejo de [`opencode-thinking`](https://github.com/arandevcode/opencode-plugins/tree/main/opencode-thinking) para OpenCode. Funciona en local, sin telemetría y sin red.
 
@@ -20,6 +20,7 @@ Mod de Claude Code, espejo de [`opencode-thinking`](https://github.com/arandevco
 | --- | --- | --- |
 | `WORKING` | arcoíris giratorio | El turno principal **o cualquier subagente** está en marcha. |
 | `WAITING · MONITOR` / `TASK` / `SCHEDULE` | ámbar | El turno terminó pero sigue vivo un monitor, una tarea en background o un despertar programado (con recuento, p. ej. `WAITING · 2 TASKS`). |
+| `WAITING · YOUR ANSWER` | ámbar | Claude te ha hecho una pregunta o necesita un permiso. |
 | `IDLE` | verde | No hay nada en marcha ni pendiente. |
 
 Un shell en background, incluida la herramienta Monitor, aparece como `TASK`; `MONITOR` es para monitores MCP. Cuando una tarea en background termina, despierta la sesión con un turno nuevo: la banda vuelve a `WORKING` y luego a `IDLE`.
@@ -30,7 +31,7 @@ Un shell en background, incluida la herramienta Monitor, aparece como `TASK`; `M
 
 ## Fondo de la terminal (opcional)
 
-Con `background` en `on`, la terminal entera parpadea con un arcoíris estilo discoteca en `WORKING` (un color cada vez). En `IDLE` y `WAITING` se mantiene el fondo propio de tu terminal. Viene **desactivado**; actívalo en `/config` (opción **Terminal background**) o en `settings.json` y reinicia la sesión:
+Con `background` en `on`, la terminal entera parpadea con un arcoíris estilo discoteca en `WORKING` (un color cada vez). Mientras Claude espera tu respuesta (una pregunta o un permiso) se queda en un ámbar oscuro fijo. En `IDLE` y en el resto de estados `WAITING` se mantiene el fondo propio de tu terminal. Tras aprobar un permiso, el ámbar sigue hasta que termina esa herramienta (ningún evento avisa de que el diálogo se ha cerrado). Viene **desactivado**; actívalo en `/config` (opción **Terminal background**) o en `settings.json` y reinicia la sesión:
 
 ```json
 { "pluginConfigs": { "glow-thinking@arandevcode-mods": { "options": { "background": "on" } } } }
@@ -62,6 +63,8 @@ En esos inicios de sesión el guard integrado de Claude Code se salta los hooks 
 ```
 
 Los avisos desaparecen y `WAITING` sigue funcionando para subagentes en segundo plano (`WAITING · AGENT`, `WAITING · 2 AGENTS`). Los monitores, shells en segundo plano y programaciones no se muestran en ese modo: el motor no tiene ninguna llamada que los liste. Recarga los plugins tras cambiarlo.
+
+`WAITING · YOUR ANSWER` detecta los diálogos de permiso con `classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure` y `classic.PermissionDenied`. Se registran diga lo que diga **Stop hooks**, y no se han probado en una cuenta de organización.
 
 ## Notas
 
