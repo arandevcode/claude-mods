@@ -31,7 +31,7 @@ A background shell, including the Monitor tool, shows as `TASK`; `MONITOR` is fo
 
 ## Terminal background (optional)
 
-With `background` on, the whole terminal flashes a disco-style rainbow while `WORKING` (one colour at a time). While Claude waits for your answer (a question or a permission) it holds a steady dark amber. `IDLE` and the other `WAITING` states keep your terminal's own background. After you approve a permission the amber stays until that tool ends (no event says the dialog closed). It is **off by default**; turn it on in `/config` (option **Terminal background**) or in `settings.json`, then restart the session:
+With `background` on, the whole terminal **breathes** while `WORKING`: a deep colour slowly swells and fades (about 6 s a breath), moving to the next hue only at the darkest point. No flashing. While Claude waits for your answer (a question or a permission) it holds a steady dark amber. `IDLE` and the other `WAITING` states keep your terminal's own background. After you approve a permission the amber stays until that tool ends (no event says the dialog closed). It is **off by default**; turn it on in `/config` (option **Terminal background**) or in `settings.json`, then restart the session:
 
 ```json
 { "pluginConfigs": { "glow-thinking@arandevcode-mods": { "options": { "background": "on" } } } }
@@ -68,7 +68,7 @@ The notices go away and `WAITING` keeps working for background subagents (`WAITI
 
 `WAITING · YOUR ANSWER` detects permission dialogs with `classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure` and `classic.PermissionDenied`. Those are registered whatever **Stop hooks** says.
 
-**Known limitation:** on a Team account, 0.4.0 shows the guard's notice even with **Stop hooks** = `off`. If the guard skips those hooks, the amber for permissions will not show there (not confirmed on screen; questions are detected another way). The disco background while `WORKING` does work on Team.
+**Known limitation:** on a Team account, 0.4.0 shows the guard's notice even with **Stop hooks** = `off`. If the guard skips those hooks, the amber for permissions will not show there (not confirmed on screen; questions are detected another way). The background while `WORKING` does work on Team.
 
 Left for later: detect permissions with `tool.check`, which is not a classic hook (untested; in auto mode it must only turn amber when a dialog really shows). Turning the four hooks off with `stopHooks: off` was ruled out for now: it would also remove the permission amber for anyone who has that option off on an account without the guard.
 

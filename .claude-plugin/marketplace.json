@@ -8,7 +8,7 @@
     {
       "name": "glow-thinking",
       "source": "./glow-thinking",
-      "description": "Status band above the prompt and gradient border around every side panel: WORKING (rainbow) while the turn or any subagent runs, WAITING (amber) for monitors, background tasks, questions and permissions, IDLE (green) when done. Optional disco-rainbow terminal background while working. /thinking shows time per model."
+      "description": "Status band above the prompt and gradient border around every side panel: WORKING (rainbow) while the turn or any subagent runs, WAITING (amber) for monitors, background tasks, questions and permissions, IDLE (green) when done. Optional breathing terminal background while working. /thinking shows time per model."
     },
     {
       "name": "quota-panel",

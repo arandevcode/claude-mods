@@ -31,7 +31,7 @@ Un shell en background, incluida la herramienta Monitor, aparece como `TASK`; `M
 
 ## Fondo de la terminal (opcional)
 
-Con `background` en `on`, la terminal entera parpadea con un arcoíris estilo discoteca en `WORKING` (un color cada vez). Mientras Claude espera tu respuesta (una pregunta o un permiso) se queda en un ámbar oscuro fijo. En `IDLE` y en el resto de estados `WAITING` se mantiene el fondo propio de tu terminal. Tras aprobar un permiso, el ámbar sigue hasta que termina esa herramienta (ningún evento avisa de que el diálogo se ha cerrado). Viene **desactivado**; actívalo en `/config` (opción **Terminal background**) o en `settings.json` y reinicia la sesión:
+Con `background` en `on`, la terminal entera **respira** en `WORKING`: un color oscuro sube y baja de intensidad despacio (unos 6 s por respiración) y pasa al siguiente tono solo en el punto más oscuro. Sin parpadeos. Mientras Claude espera tu respuesta (una pregunta o un permiso) se queda en un ámbar oscuro fijo. En `IDLE` y en el resto de estados `WAITING` se mantiene el fondo propio de tu terminal. Tras aprobar un permiso, el ámbar sigue hasta que termina esa herramienta (ningún evento avisa de que el diálogo se ha cerrado). Viene **desactivado**; actívalo en `/config` (opción **Terminal background**) o en `settings.json` y reinicia la sesión:
 
 ```json
 { "pluginConfigs": { "glow-thinking@arandevcode-mods": { "options": { "background": "on" } } } }
@@ -66,7 +66,7 @@ Los avisos desaparecen y `WAITING` sigue funcionando para subagentes en segundo 
 
 `WAITING · YOUR ANSWER` detecta los diálogos de permiso con `classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure` y `classic.PermissionDenied`. Se registran diga lo que diga **Stop hooks**.
 
-**Limitación conocida:** en una cuenta Team, la 0.4.0 muestra el aviso del guard incluso con **Stop hooks** = `off`. Si el guard se salta esos hooks, el ámbar de los permisos no se verá allí (sin confirmar en pantalla; las preguntas se detectan por otra vía). El fondo discoteca en `WORKING` sí funciona en Team.
+**Limitación conocida:** en una cuenta Team, la 0.4.0 muestra el aviso del guard incluso con **Stop hooks** = `off`. Si el guard se salta esos hooks, el ámbar de los permisos no se verá allí (sin confirmar en pantalla; las preguntas se detectan por otra vía). El fondo en `WORKING` sí funciona en Team.
 
 Queda para más adelante: detectar los permisos con `tool.check`, que no es un hook classic (sin probar; en modo automático solo debe ponerse ámbar cuando aparezca de verdad un diálogo). Por ahora se descarta desactivar los cuatro hooks con `stopHooks: off`: quitaría también el ámbar de los permisos a quien tenga esa opción desactivada en una cuenta sin guard.
 

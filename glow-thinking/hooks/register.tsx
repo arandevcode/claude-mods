@@ -63,13 +63,20 @@ const fmt = (ms: number) => {
   return s >= 60 ? `${Math.floor(s / 60)}m${s % 60}s` : `${s}s`
 }
 
-// The terminal background (option `background`) is tinted only while WORKING: it jumps around
-// the hues, disco style, every BG_EVERY frames (360 ms). Any other state has the terminal's own
-// colour. Keep it under three changes a second: faster flashing is a photosensitivity risk.
+// The terminal background (option `background`). While WORKING it breathes: one deep colour that
+// slowly swells and fades. It says "still working" without asking to be looked at, so keep it
+// calm: no flashing or hue jumps in sight. The hue moves on only at the darkest point.
+const BG_EVERY = 1
+const BREATH_FRAMES = 32 // about 6 s at 180 ms a frame
+const breathBg = (frame: number) => {
+  // 0 at the start and end of a breath, 1 halfway through.
+  const swell = (1 - Math.cos(((frame % BREATH_FRAMES) / BREATH_FRAMES) * 2 * Math.PI)) / 2
+  const light = 0.03 + 0.12 * swell
+  const hue = (210 + Math.floor(frame / BREATH_FRAMES) * 50) % 360
+  return hsl(hue, light, light * 0.7)
+}
 // Steady dark amber while Claude waits for the person's answer.
 const ASK_BG = '#5c4300'
-const BG_EVERY = 2
-const rainbowBg = (frame: number) => hsl((frame * 67) % 360, 0.22, 0.2)
 
 // `tty` is the terminal Claude Code runs in; empty while the background is not painted.
 type Backdrop = { tty: string; color: string; queue: Promise<unknown> }
@@ -103,7 +110,7 @@ async function paint($: any, bg: Backdrop, isStale: () => boolean = () => false)
   const { isWorking, asking } = await read($, live)
   const frame = await read($, frameAtom)
   if (isStale()) return
-  await setBg($, bg, asking ? ASK_BG : isWorking ? rainbowBg(frame) : '')
+  await setBg($, bg, asking ? ASK_BG : isWorking ? breathBg(frame) : '')
 }
 
 type Run = { main: boolean; agents: Set<string>; timer: { cancel: () => void } | null; bg: Backdrop }
@@ -124,6 +131,8 @@ async function sync($: any, run: Run) {
   const busy = run.main || run.agents.size > 0
   if (busy && !run.timer) {
     let ticks = 0
+    // Each stretch of work opens at the start of a breath, from the dark.
+    await update($, frameAtom, () => 0).catch(() => {})
     const timer: Run['timer'] = $.clock.every(180, () => {
       void update($, frameAtom, n => n + 1)
         // A tick still in flight when the turn ends must not paint over IDLE.

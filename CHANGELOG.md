@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## 2026-11-26 (breathing background)
+
+Current: glow-thinking 0.4.1, quota-panel 0.3.2, hex-swatch 0.4.0.
+
+### glow-thinking (0.4.1)
+
+- Changed: the `WORKING` background now breathes (one deep colour swelling and fading, about 6 s a
+  breath, next hue only at the darkest point). It replaces 0.4.0's disco rainbow, whose near three
+  colour jumps a second across the whole screen were too much to work with.
+
 ## 2026-11-26
 
 Current: glow-thinking 0.4.0, quota-panel 0.3.2, hex-swatch 0.4.0.
